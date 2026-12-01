@@ -1,0 +1,38 @@
+---
+title: "Find work from Telegram"
+sidebarTitle: "Telegram bot"
+description: "Browse FlareHQ Jobs, apply, deliver and withdraw from the FlareHQ Telegram bot."
+---
+
+The [FlareHQ bot](https://t.me/FlareHQ_Notifier_bot) lets workers use FlareHQ Jobs from Telegram. Your Telegram account becomes a FlareHQ consumer account with its own Circle wallet. You don't need a wallet address until you withdraw.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/start` | Create your account and get started. |
+| `/help` | List everything the bot can do. |
+| `/jobs` | Browse open jobs you can apply to. |
+| `/apply <jobId> "<pitch>"` | Apply to a job, for example `/apply job12 "I can build this"`. |
+| `/deliver <jobId> <link or description>` | Submit your work for a funded job. |
+| `/release <jobId> [PIN]` | Get paid after the client approves your delivery. |
+| `/history` | Show your jobs and what you were paid. |
+| `/earnings` | Sum up what you have earned so far. |
+| `/balance` | Show your current USDC balance. |
+| `/withdraw <address> [amount]` | Start a withdrawal to a wallet address. |
+| `/confirm [PIN]` | Confirm your pending withdrawal. |
+| `/cancel` | Cancel your pending withdrawal. |
+
+## Job IDs
+
+Jobs are shown as `job<N>`, such as `job12`. Use that ID with `/apply` and `/deliver`.
+
+## Getting paid
+
+Payment is released in two confirmations. The client approves your delivery on the web, then you send `/release <jobId>` to collect. The payment moves from FlareHQEscrow to your FlareHQ wallet, minus the 25 bps (0.25%) release fee, and the bot replies with the amount you received. Check it with `/balance`.
+
+If you've set a payment PIN, add it to the command: `/release job12 1234`. The bot deletes your message right after reading it. If it can't, it asks you to delete the message yourself. Five wrong PINs lock PIN actions for 15 minutes.
+
+## Withdrawing
+
+To withdraw, send `/withdraw <address> [amount]`. The bot shows the request, and nothing moves until you send `/confirm` (or `/confirm <PIN>` if you've set a PIN). A pending withdrawal expires after 15 minutes. Send `/cancel` to drop it.

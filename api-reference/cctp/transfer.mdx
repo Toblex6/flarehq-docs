@@ -1,54 +1,61 @@
 ---
-title: "Circle CCTP transfer and chain metadata"
-sidebarTitle: "CCTP transfer"
-description: "GET/POST /api/cctp/transfer is the server-authorized Circle path, separate from external-wallet bridging."
+title: "Bridge API"
+sidebarTitle: "Bridge"
+description: "Routes behind the Base to Arc bridge. The user's own wallet signs on Base; FlareHQ verifies the burn and the mint."
 ---
 
-Mainnet destination is Bridge Kit **`Arc`**, EVM chain `5042`, CCTP domain `26`. These identifiers are not interchangeable. Testnet uses `Arc_Testnet` and `5042002`; never send testnet assets to mainnet.
+These routes back the [Base to Arc bridge](/payments/cctp-bridge). The browser signs the approval and burn on Base with Circle Bridge Kit; these routes record the transfer and verify it. None of them signs or sends a transaction.
 
-The Circle server-authorized endpoint is unavailable on mainnet because the installed Circle Wallets adapter cannot initialize Arc Mainnet. The separate browser-signed external flow can list six sources, including Base, but remains unproven end to end. Read [mainnet availability](/payments/availability).
+All routes require the consumer session (`consumer_token`) of a signed-in user whose connected wallet is linked to a FlareHQ wallet on Arc. The destination is always that linked wallet and cannot be supplied in a request. The routes use the `payments` rate limit.
 
-## GET /api/cctp/transfer
-
-Public chain metadata returns `success`, `sourceChains` and `destinationChains` on testnet. Mainnet returns `503 cctp_unavailable` before server signing because the installed adapter lacks Arc Mainnet support. `CCTP_MAINNET_SOURCES_JSON` and `CCTP_MAINNET_ARC_CHAIN_ID=Arc` do not override that compatibility gate, and testnet is never used as a fallback.
-
-A listed source proves package/configuration selection, **not** that the signed-in consumer has a usable Circle wallet on that chain. Mainnet sources are operator-confirmed Bridge Kit names with Circle blockchain identifiers; package membership alone is not production provisioning proof.
-
-## POST /api/cctp/transfer
-
-Requires the database-bound consumer session and applicable `consumer.bridge` step-up. A merchant/internal key is not a replacement. The payer address is always the authenticated consumer's bound Circle wallet, not a body-supplied sender.
-
-| Body field | Requirement |
+| Value | Arc mainnet |
 |---|---|
-| `fromChain` | Exact configured Bridge Kit source name. |
-| `toChain` | Configured Arc destination name. |
-| `amount` | Positive native-USDC decimal, up to 6 places, cap 10,000,000; not micro-units. |
-| `recipient` | Valid destination EVM address. The current Circle path accepts this field; review it before authorization. |
+| Bridge Kit destination | `Arc` |
+| EVM chain ID | `5042` |
+| CCTP domain | `26` |
 
-The account must resolve to a supported Circle wallet with server-signing identity. Unknown wallet modes return `403 WALLET_UNSUPPORTED`; unbound Circle returns `400 CIRCLE_WALLET_UNBOUND`; external wallets return `400 EXTERNAL_WALLET` here.
+## GET /api/cctp/transfer/external/availability
 
-<Warning>
-  This account's Circle wallet was provisioned on Arc. The handler does **not** provision or bind a source-chain wallet and rejects a source whose Circle blockchain differs from Arc with `400 BRIDGE_SOURCE_UNSUPPORTED`. Do not describe this endpoint as an automatic Ethereum/Base-to-Arc source-wallet creation flow. External-wallet bridging is separate.
-</Warning>
+Public. Returns `available`, `status`, `network` and `sourceChains`, or `503` with a `message` when the bridge is unavailable on this deployment. Call it before showing the bridge.
 
-If accepted, the handler starts Bridge Kit in the background and returns `success: true`, `status: 'pending'`, `reference` and a status-polling message. That response does not prove a burn, mint or credit. There is no client idempotency key or durable Circle transfer intent in this path; tracking is process-local.
+## GET /api/cctp/transfer/external/destination
 
-Missing session returns `401`; invalid fields/chains/amount/address return `400`; missing optional bridge credentials/configuration returns `503 cctp_unavailable`. Do not repeatedly start a new burn after a timeout or unknown reference.
+Returns `success`, `destination` (the linked FlareHQ wallet on Arc) and `walletVerified`. Errors: `401` not signed in, `403 WALLET_UNSUPPORTED` for a Circle session (use the linked external wallet session), `409 WALLET_NEEDS_UPDATE` when the linked wallet needs to be refreshed.
 
-## Separate external-wallet flow
+## POST /api/cctp/transfer/external/intent
 
-The consumer bridge UI uses distinct `/api/cctp/transfer/external/...` routes for availability, preview, intent, burn verification, status and completion. Source signing stays in the wallet; the Arc destination is resolved from the server-linked Circle account. The external intent is not created by the Circle endpoint above.
+Creates the transfer record before the user signs.
 
-`GET /api/cctp/transfer/external/availability` is a server-derived configuration check. Mainnet `configured-unverified` is not proof of settlement. `POST .../intent` reuses an identical pending/funded intent; it accepts `reference` and `retryBeforeBurn: true` only for an explicit same-intent pre-burn retry. An expired intent is not automatically replaced.
+| Field | Description |
+|---|---|
+| `sourceChain` | Bridge Kit source name, for example `Base`. |
+| `amount` | USDC amount as a decimal string, up to 6 decimals. |
+| `reference` | Optional. An existing transfer reference to resume instead of creating a new one. |
+| `retryBeforeBurn` | Optional. `true` renews a transfer whose approval or burn was never sent. |
 
-The external session must match the connected source signer. A Circle session cannot use the external intent route. The session also needs a server-linked Arc destination, and the source wallet must hold the bridge amount plus native gas. The app's preflight checks a minimum native balance; that floor is not a gas quote. Loading the page creates no intent and no burn. Complete the existing-account linking and session checks, then review fresh gas and fees before signing. Do not bypass these gates with browser control or configuration changes.
+An identical pending request returns the existing transfer (`reused: true`). The response includes `reference`, `state`, `canSubmitBurn`, `sourceAddress`, `destination`, `source` (`id`, `label`, `chainId`, `usdcAddress`), `amount` in base units, `amountDisplay` and `expiresAt`.
 
-External completion binds the Iris-attested nonzero nonce to the stored burn, Arc mint and fee-adjusted recipient credit. Unique burn/mint/nonce claims prevent reuse. Status and settlement recovery do not sign; a rejected candidate hash leaves recovery open with the correct hash. Pending/unavailable attestation is retryable without a new burn. Read [recovery details](/payments/cctp-bridge).
+Errors: `400 UNSUPPORTED_SOURCE` or `AMOUNT_INVALID`, `403` when the session does not control the connected wallet or is a Circle session (`CIRCLE_CANNOT_USE_EXTERNAL_BRIDGE`), `409 WALLET_NEEDS_UPDATE`, `503 EXTERNAL_BRIDGE_UNAVAILABLE`.
 
-Legacy admin-key CCTP mint/settle routes are testnet-only and return `503 cctp_legacy_mint_unavailable` on mainnet. They are not a fallback for the external Bridge Kit flow.
+## POST /api/cctp/transfer/external/verify
 
-Inspect source burn and destination mint receipts, nonce/domain/recipient binding, actual credit and the stored intent/stages. Source gas and bridge/forwarder fees can be additional. A second bridge burn is not authorized by a pending intent or by a page reload.
+Send `{ reference, burnTxHash }` after the burn is mined on Base. FlareHQ reads the receipt and checks that the burn is bound to this transfer's destination, domain and amount. Returns `success` and `state`.
 
-- [CCTP guide](/payments/cctp-bridge)
-- [Status API](./status.mdx)
+Errors: `404` unknown reference, `409 INTENT_ALREADY_USED` when the transfer already has a burn or the burn belongs to another transfer, `422 BURN_NOT_VERIFIED`.
+
+## POST /api/cctp/transfer/external/complete
+
+Send `{ reference, mintTxHash }` once the USDC is minted on Arc. FlareHQ checks the Circle attestation for the bound burn, the mint receipt and the amount credited to the destination after the CCTP fee, then marks the transfer `COMPLETED`.
+
+Errors: `409 COMPLETE_REQUIRES_BURN` when the burn has not been verified, `409 INTENT_ALREADY_USED` when the mint belongs to another transfer, `422 MINT_NOT_READY` while the attestation is pending (retry later with the same reference), `422 MINT_NOT_VERIFIED` with a `reason`.
+
+## GET /api/cctp/transfer/external/status?reference=
+
+Returns the stored transfer, including its state and hashes. Use it to resume an interrupted transfer.
+
+## Retries
+
+Retry `verify` and `complete` with the same reference; they never sign. Do not create a second transfer, or send a second burn, because a request timed out. Check the existing transfer's status first.
+
+- [Bridge guide](/payments/cctp-bridge)
 - [Consumer session](../consumer/session.mdx)

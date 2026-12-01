@@ -1,0 +1,33 @@
+---
+title: "Refund an expired protected payment"
+sidebarTitle: "Refund"
+description: "POST /api/escrow/refund returns the full amount to the depositor after the deadline."
+---
+
+`POST /api/escrow/refund` calls `refundExpired` on [FlareHQEscrow](/contracts). It returns the full amount to the depositor once the deadline has passed without both confirmations. No fee applies. Nothing is refunded automatically; the depositor has to call this.
+
+## Authentication
+
+A merchant API key (`x-api-key`) or merchant session. The caller must control `callerSCA` (`verifyCallerControlsAddress`), and `callerSCA` must be the depositor.
+
+## Body
+
+| Field | Description |
+|---|---|
+| `reference` | Required. The protected payment's reference. |
+| `callerSCA` | Required. The depositor wallet. |
+
+The payment must be `ACTIVE` and past its deadline. A disputed payment cannot be refunded this way; the arbiter resolves it.
+
+## Response
+
+`success`, the updated `escrow` (status `REFUNDED`), `txHash`, `explorerUrl` and `message`. A `refund.completed` notification is sent.
+
+## Errors
+
+| Status | Cause |
+|---|---|
+| `400` | Missing fields, the payment is not `ACTIVE`, or `This escrow has not expired yet.` |
+| `403` | `You do not control callerSCA.` or `Only the depositor can reclaim an expired escrow.` |
+| `404` | Unknown reference. |
+| `500` | The transaction failed. Check [status](./status.mdx) before retrying. |

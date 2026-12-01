@@ -4,7 +4,7 @@ sidebarTitle: "Checkout API flow"
 description: "Create a frozen invoice, let the customer authorize payment, and reconcile verified evidence."
 ---
 
-This reference follows the current mainnet availability: checkout and fees are live, while a complete CCTP bridge has not been verified. Hosted and embedded checkout render the frozen invoice recipient, and creating an invoice does not submit a payment. Read [mainnet availability](/payments/availability).
+Hosted and embedded checkout show the stored invoice recipient, and creating an invoice does not submit a payment. Customers pay with USDC on Arc, or [from Base](/payments/hosted-checkout#pay-from-base) through Circle CCTP.
 
 **The customer pays directly to the merchant wallet; FlareHQ never holds checkout funds.**
 
@@ -44,17 +44,17 @@ Content-Type: application/json
 { "reference": "<saved-reference>", "txHash": "<actual-mined-hash>" }
 ```
 
-This request is illustrative. Do not submit it for a payment or fee that is already settled; inspect paid invoices with GET/read-only evidence.
+This request shows the shape. Do not submit it for a payment or fee that is already settled; inspect paid invoices with GET reads.
 
 For direct payment, the server reads the configured chain receipt and matches the canonical token's `Transfer` into the frozen merchant wallet with amount at least the invoice amount. It also checks the execution block does not predate the invoice. One `(chainId, txHash, logIndex)` proof cannot settle two invoices; proof consumption and success persistence are transaction-bound.
 
-An invoice carrying a conversion instead requires evidence for its saved quote/venue. A random token transfer cannot replace that execution. Do not manufacture quote, router, recipient or amount fields; use the existing checkout flow. End-to-end mainnet swaps remain unverified.
+A payment from Base is verified by the cross-chain checkout flow instead: FlareHQ checks the burn on Base and the USDC minted to the merchant wallet on Arc before it marks the invoice paid. See [Pay from Base](/payments/hosted-checkout#pay-from-base).
 
 Fresh verification returns `success: true` with `payment`; a previously successful reference returns `success: true, alreadySettled: true`. The latter short-circuits payment verification and can retry a pending or failed platform fee; it does **not** validate a newly supplied hash. Platform fees are separate, best-effort and cannot roll back a successful customer payment. Inspect paid invoices with GET/read-only evidence unless fee recovery is separately authorized.
 
 Never reuse a transaction proof for a different invoice. Bind each saved order to its own invoice reference and verified payment.
 
-`POST /api/checkout/pay` does **not** exist. There is no public shared-wallet settlement trigger or automatic bridge path at that URL.
+`POST /api/checkout/pay` does **not** exist. Customers pay from the checkout page.
 
 ## 4. Reconcile before fulfillment or retry
 

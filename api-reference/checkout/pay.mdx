@@ -1,25 +1,23 @@
 ---
-title: "Checkout settlement: use the current flow"
+title: "Checkout settlement"
 sidebarTitle: "Checkout settlement"
-description: "The old /api/checkout/pay endpoint does not exist. Customers authorize payment to the merchant wallet."
+description: "Customers pay the merchant wallet from the checkout page; FlareHQ verifies the transaction before it marks the invoice paid."
 ---
 
-<Warning>
-  `POST /api/checkout/pay` does **not** exist in the reviewed app. Do not use older examples describing a public, server-funded settlement trigger or automatic CCTP checkout.
-</Warning>
+There is no `POST /api/checkout/pay` endpoint. Customers pay from the checkout page, and FlareHQ verifies the transaction.
 
-## Supported checkout flow
+## Checkout flow
 
 1. Create an invoice through [payment initialization](../payments/initialize.mdx) or a [merchant payment link](../payments/payment-links.mdx).
 2. Open the returned `/checkout/{reference}` URL. A bare `/checkout` or `/pay` URL is not a valid invoice checkout.
-3. The customer reviews the frozen recipient, USDC amount and network, then authorizes payment with their own wallet.
-4. The checkout submits transaction evidence to `POST /api/payments/verify-onchain`. The server reads the configured chain and checks the proof before recording success.
+3. The customer reviews the recipient, USDC amount and network, then pays with their own wallet, on Arc or [from Base](/payments/hosted-checkout#pay-from-base).
+4. For a payment on Arc, the checkout submits the transaction to `POST /api/payments/verify-onchain`. The server reads the receipt and checks it before recording success. A payment from Base is verified from the burn on Base and the mint on Arc.
 5. Read [payment verification](../payments/verify.mdx). Top-level `status: true` means the query succeeded; payment success is `data.status === 'SUCCESS'`.
 
-The customer pays directly to the merchant wallet; FlareHQ never holds checkout funds. Creating an invoice, displaying a QR code or calling a verification route does not authorize spending from a shared platform wallet.
+The customer pays directly to the merchant wallet; FlareHQ never holds checkout funds.
 
 ## Evidence and retries
 
-Reconcile the transaction receipt, exact token/recipient/amount, recipient credit and matching payment row before retrying an uncertain payment. Do not create a second transfer because a browser timed out. A previously settled row returns `alreadySettled` without proving a newly supplied hash, and its verification POST can retry a pending or failed platform fee. Use GET/read-only inspection unless that fee retry is explicitly authorized. Cross-invoice replay tests must use a different unpaid invoice, not the already paid reference.
+Before retrying an uncertain payment, check the transaction receipt, the token, recipient and amount, and the payment's stored status. Do not create a second transfer because a browser timed out.
 
-Checkout rendering and settlement evidence can be checked read-only. No payment or replay is performed by this reference, and a browser signer still needs explicit approval. See [mainnet availability](/payments/availability) and the [consolidated checkout reference](./checkout-api-reference.mdx).
+A previously settled invoice returns `alreadySettled` without checking a newly supplied hash, and its verification POST can retry a pending or failed platform fee. Use GET reads to inspect paid invoices. See the [checkout API flow](./checkout-api-reference.mdx).

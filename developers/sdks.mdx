@@ -36,9 +36,9 @@ Follow the [initialize reference](../api-reference/payments/initialize.mdx) for 
 
 Do not infer payment from a redirect or a webhook. Read the actual status and transaction evidence, compare the frozen invoice with your order, and fulfill once using durable application state.
 
-## Network and feature availability
+## Network
 
-Network selection is a deployment configuration, not a request's SDK `environment` argument or an API-key prefix. Mainnet is chain `5042`; testnet is `5042002`. Mainnet escrow and ERC-8183 job actions are unavailable, legacy per-second stream mutations are retired, and x402 is disabled. See [payment availability](/payments/availability).
+FlareHQ runs on Arc mainnet (chain ID `5042`). The network is set by the deployment, not by a request field or the API key. Contract addresses are on the [contracts page](/contracts).
 
 - [Authentication](/authentication)
 - [Hosted checkout](/payments/hosted-checkout)

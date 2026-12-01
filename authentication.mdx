@@ -16,7 +16,7 @@ Use the authentication supported by the route you call. Some reads are public; o
 | `consumer_token` | Separate, database-bound consumer JWT system, also used by Telegram-linked consumers. |
 | `admin_token` | Separate admin session boundary; not a merchant or consumer credential. |
 
-Keys are issued in `arc_live_...` format. That prefix does not select mainnet/testnet or supply a scope. A separate FlareHQ publishable/secret SDK key pair is not supported.
+Merchant keys are issued in `arc_live_...` format. There is no separate publishable key; every key is a server-side secret.
 
 ## Obtain and protect a merchant key
 
@@ -47,11 +47,9 @@ Let the application manage HTTP-only session cookies. Do not copy them into exec
 
 Fund-moving and identity-sensitive operations retain endpoint-specific role and wallet ownership checks. Consumer send/save and applicable foreign-payout operations retain step-up. An own-wallet consumer **request** skips payment PIN because it only creates an invoice paying that consumer; it does not debit a wallet.
 
-## Network and disabled features
+## Network
 
-Network selection is deployment-side. Mainnet `5042` uses real funds; testnet `5042002` uses test tokens. Do not use a request body, SDK `environment` argument or key prefix to switch chains.
-
-Disabled features may return `503` before authentication; others authenticate first. Neither a `401` nor a successful login proves the feature is funded or enabled. See [payment availability](/payments/availability).
+FlareHQ runs on Arc mainnet (chain ID `5042`) with real USDC. The network is set by the deployment, not by a request field or the key.
 
 ## Authentication failures
 

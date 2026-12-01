@@ -1,29 +1,21 @@
 ---
-title: "Mainnet payment availability"
-sidebarTitle: "Mainnet availability"
-description: "What is live on Arc Mainnet and what still needs proof."
+title: "Live on Arc mainnet"
+sidebarTitle: "What's live"
+description: "The FlareHQ features available on Arc mainnet."
 ---
 
-FlareHQ production runs on **Arc Mainnet**, chain `5042`, CCTP domain `26`. Arc Testnet, chain `5042002`, is a separate development environment. Mainnet uses real funds.
+FlareHQ runs on **Arc mainnet**: EVM chain ID `5042`, CCTP domain `26`. All amounts are real USDC.
 
-## Live on Arc Mainnet
+## Available today
 
-- **Checkout and payment links** — hosted and embedded checkout, merchant payment links and single-invoice references settle USDC directly from the customer to the merchant wallet. FlareHQ never holds checkout funds.
-- **Platform fees** — a successful checkout payment is followed by a separate 25 bps (0.25%) merchant fee debit. The fee is its own recorded operation, not part of the customer's payment.
-- **ArcFlareStream** — the criterion-tranche stream contract is deployed on Arc Mainnet at `0x79230A415dF3B22cD8c7DDB9b7Cd1f860e95375e`. Opening a stream still requires a funded ERC-8183 job, so job streams cannot be used while ERC-8183 jobs are unavailable.
+- **[Hosted and embedded checkout](/payments/hosted-checkout).** The customer pays the merchant wallet directly in USDC. FlareHQ never holds checkout funds. A separate 25 bps (0.25%) platform fee is charged to the merchant after a successful payment.
+- **[Pay from Base](/payments/hosted-checkout#pay-from-base).** Customers pay an Arc invoice with USDC on Base. Their wallet signs a Circle CCTP transfer that mints to the merchant wallet on Arc.
+- **[Payment links](/payments/payment-links).** Single-payment USDC links created from the dashboard or the API.
+- **[Bridge from Base](/payments/cctp-bridge).** Move your own USDC from Base to your FlareHQ wallet on Arc.
+- **[Payment protection](/payments/escrow-and-disputes).** USDC is held in [FlareHQEscrow](/contracts) until both parties confirm. Disputes are resolved by the arbiter, and the depositor can reclaim an undisputed payment after the deadline.
+- **[FlareHQ Jobs](/jobs/flarehq-jobs).** Post work, select a worker, fund the job into FlareHQEscrow and release payment on approval. Workers can also use the [Telegram bot](/jobs/telegram).
+- **Wallets and dashboard.** Circle wallets with email sign-in or your own wallet, send and receive, transaction history and analytics.
 
-## Not live or not yet proven
+## Before you fulfill an order
 
-- **CCTP bridge** — the browser flow is configured-unverified and can list Base and Arc, but no completed mainnet bridge has been verified. The Circle server-authorized path returns `503` because its installed adapter lacks Arc Mainnet support. Treat bridging as unproven until a source burn, Iris attestation and Arc mint are reconciled.
-- **ERC-8183 jobs** — no mainnet protocol address is configured. Hiring, funding, submission and completion are unavailable.
-- **Escrow** — unavailable pending deployment and verification. A testnet address is never valid on mainnet.
-- **x402** — disabled on mainnet, even when a verifier address is configured.
-- **Payroll, scheduled payments and swaps** — not verified end to end on mainnet.
-
-A route, an offline test, a listed endpoint or a visible listing does not prove mainnet settlement. Reconcile the receipt, parties, token, amount and recipient credit before fulfilling a payment or claiming a transfer.
-
-- [Checkout](/payments/hosted-checkout)
-- [CCTP bridge](/payments/cctp-bridge)
-- [Escrow](/payments/escrow-and-disputes)
-- [Streams](/payments/streaming-payments)
-- [x402](/x402/overview)
+Confirm a payment from its stored state and transaction, not from a redirect or a notification. [Hosted checkout](/payments/hosted-checkout#verify-before-fulfillment) explains the check.

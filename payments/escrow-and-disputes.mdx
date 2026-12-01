@@ -1,19 +1,50 @@
 ---
-title: "Escrow and disputes availability"
-sidebarTitle: "Escrow & disputes"
-description: "Mainnet escrow is unavailable pending deployment and verification."
+title: "Payment protection"
+sidebarTitle: "Payment protection"
+description: "Hold a USDC payment in FlareHQEscrow until both parties confirm, with disputes and refunds."
 ---
 
-## Mainnet status
+Payment protection holds a USDC payment in the [FlareHQEscrow](/contracts) contract on Arc mainnet until both sides confirm the work or goods were delivered. The payer (the depositor) and the payee (the beneficiary) are recorded on-chain when the payment is created.
 
-Production escrow create, release and dispute endpoints return **503 `escrow_unavailable`**. No mainnet escrow is deployed or funded.
+## How a protected payment moves
 
-Escrow remains unavailable until the operator configures `ARC_MAINNET_ESCROW_ADDRESS` after deployment and verification. A testnet address must never be used on mainnet.
+| Step | Who | What happens | Status |
+|---|---|---|---|
+| Create | Depositor | USDC moves from the depositor's wallet into FlareHQEscrow with a beneficiary, a deadline and an optional condition. | `ACTIVE` |
+| Confirm | Depositor | Confirms delivery on-chain. | `ACTIVE` |
+| Confirm | Beneficiary | Confirms delivery on-chain. | `RELEASED` |
 
-## Contract preparation
+The payment is released when **both** parties have confirmed before the deadline. The beneficiary receives the amount minus a **25 bps (0.25%)** fee, which goes to the FlareHQ treasury. The confirmations can come in either order.
 
-`FlareHQEscrow.sol` defines the escrow lifecycle. Available source code does not activate mainnet escrow.
+## Ways to create one
 
-The contract holds a deposit for a named beneficiary. Both parties confirm delivery to release it. Either party can dispute before expiry; the admin resolves to the beneficiary or depositor. An undisputed expired escrow can be refunded by the depositor. Admin transfer requires acceptance by the new admin and supports a Safe address.
+- **Protected payment link.** A merchant creates a link from the dashboard (or `POST /api/merchant/escrow-link`) with the beneficiary, amount, deadline (up to 720 hours, default 24) and condition. The payer opens `/escrow-pay/{reference}` and funds it from their own wallet. FlareHQ records the payment after reading the transaction on-chain.
+- **API.** A merchant funds a protected payment from its own Circle wallet with [`POST /api/escrow/create`](/api-reference/escrow/create).
+- **FlareHQ Jobs.** Funding a job creates a protected payment from the client to the selected worker. See [FlareHQ Jobs](/jobs/flarehq-jobs).
 
-The configured Safe must authorize its own dispute decisions. The existing server EOA signing path cannot sign for a Safe.
+The beneficiary is told how to confirm. A beneficiary with its own wallet signs `confirmDelivery` and FlareHQ records it from the transaction.
+
+## Disputes
+
+Either party can open a dispute before the deadline, as long as the payment has not been released. A dispute does not move funds: the USDC stays in the contract and normal confirmation and refund stop. The arbiter reviews the evidence both sides submit and resolves the dispute to the beneficiary (minus the 25 bps fee) or back to the depositor in full. The arbiter cannot create, release outside a dispute, refund or redirect payments.
+
+## Refunds
+
+If the deadline passes without both confirmations and there is no dispute, the depositor can reclaim the full amount with [`POST /api/escrow/refund`](/api-reference/escrow/refund). No fee applies. Nothing moves automatically when the deadline passes.
+
+## Fees
+
+| Outcome | Fee |
+|---|---|
+| Released to the beneficiary | 25 bps of the amount |
+| Dispute resolved to the beneficiary | 25 bps of the amount |
+| Dispute resolved to the depositor | None |
+| Refund after the deadline | None |
+
+Gas is paid by whoever sends each transaction.
+
+## Related
+
+- [Contracts and addresses](/contracts)
+- [Escrow API](/api-reference/escrow/create)
+- [FlareHQ Jobs](/jobs/flarehq-jobs)

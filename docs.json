@@ -54,46 +54,28 @@
               "payments/availability",
               "payments/hosted-checkout",
               "payments/payment-links",
-              "payments/streaming-payments",
-              "payments/scheduled-payments",
-              "payments/nano-payments",
-              "payments/payroll",
-              "payments/escrow-and-disputes",
-              "payments/cctp-bridge"
+              "payments/cctp-bridge",
+              "payments/escrow-and-disputes"
             ]
           },
           {
-            "group": "x402 Protocol",
+            "group": "Work",
             "pages": [
-              "x402/overview",
-              "x402/paywall-setup",
-              "x402/marketplace",
-              "x402/agent-payments"
+              "jobs/flarehq-jobs",
+              "jobs/telegram"
             ]
           },
           {
-            "group": "Agentic Finance",
+            "group": "Accounts",
             "pages": [
-              "agents/overview",
-              "agents/deploying-agents",
-              "agents/erc8183-jobs"
-            ]
-          },
-          {
-            "group": "Merchant Platform",
-            "pages": [
-              "merchant/overview"
-            ]
-          },
-          {
-            "group": "Consumer Payments",
-            "pages": [
+              "merchant/overview",
               "consumer/overview"
             ]
           },
           {
             "group": "Developer Guide",
             "pages": [
+              "contracts",
               "developers/sdks",
               "developers/webhooks",
               "developers/errors"
@@ -116,9 +98,7 @@
               "api-reference/payments/initialize",
               "api-reference/payments/verify",
               "api-reference/payments/history",
-              "api-reference/payments/payment-links",
-              "api-reference/payments/scheduled",
-              "api-reference/payments/nano"
+              "api-reference/payments/payment-links"
             ]
           },
           {
@@ -126,24 +106,21 @@
             "pages": [
               "api-reference/escrow/create",
               "api-reference/escrow/release",
+              "api-reference/escrow/refund",
               "api-reference/escrow/dispute",
               "api-reference/escrow/status"
             ]
           },
           {
-            "group": "Streaming",
+            "group": "FlareHQ Jobs",
             "pages": [
-              "api-reference/streams/create",
-              "api-reference/streams/stop",
-              "api-reference/streams/withdraw",
-              "api-reference/streams/list"
+              "api-reference/flarehq-jobs/overview"
             ]
           },
           {
-            "group": "CCTP Bridge",
+            "group": "Bridge",
             "pages": [
-              "api-reference/cctp/transfer",
-              "api-reference/cctp/status"
+              "api-reference/cctp/transfer"
             ]
           },
           {
@@ -152,37 +129,6 @@
               "api-reference/checkout/checkout-api-reference",
               "api-reference/checkout/qr",
               "api-reference/checkout/pay"
-            ]
-          },
-          {
-            "group": "x402",
-            "pages": [
-              "api-reference/x402/pay",
-              "api-reference/x402/verify",
-              "api-reference/x402/marketplace",
-              "api-reference/x402/eoa-wallet",
-              "api-reference/x402/gateway"
-            ]
-          },
-          {
-            "group": "Agents",
-            "pages": [
-              "api-reference/agents/deploy",
-              "api-reference/agents/status",
-              "api-reference/agents/reputation",
-              "api-reference/agents/brain",
-              "api-reference/agents/validation"
-            ]
-          },
-          {
-            "group": "Jobs",
-            "pages": [
-              "api-reference/jobs/create",
-              "api-reference/jobs/fund",
-              "api-reference/jobs/submit",
-              "api-reference/jobs/complete",
-              "api-reference/jobs/list",
-              "api-reference/jobs/detail"
             ]
           },
           {
@@ -204,12 +150,6 @@
               "api-reference/consumer/session",
               "api-reference/consumer/balance",
               "api-reference/consumer/activity"
-            ]
-          },
-          {
-            "group": "Payroll",
-            "pages": [
-              "api-reference/payroll/run"
             ]
           }
         ]

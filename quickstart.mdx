@@ -4,11 +4,11 @@ sidebarTitle: "Quickstart"
 description: "Use the REST API with server-side authentication, then verify settlement before fulfillment."
 ---
 
-This example creates an invoice; it does not submit a payment. **The customer pays directly to the merchant wallet; FlareHQ never holds checkout funds.** Hosted checkout is live on Arc Mainnet. See [mainnet availability](/payments/availability).
+This example creates an invoice; it does not submit a payment. **The customer pays directly to the merchant wallet; FlareHQ never holds checkout funds.**
 
-<Warning>
-  Production is Arc Mainnet (`5042`) and uses real funds. Explicitly choose a testnet deployment (`5042002`) for development with [Get Test Tokens](https://faucet.circle.com). Mainnet escrow, ERC-8183 jobs and job streams are unavailable; x402 is disabled and bridging is not yet proven end to end. Do not follow older stream or x402 SDK examples as mainnet instructions.
-</Warning>
+<Note>
+  FlareHQ runs on Arc mainnet (chain ID `5042`) with real USDC. Start with small amounts while you build your integration.
+</Note>
 
 ## Prepare your merchant account
 
@@ -37,7 +37,7 @@ if (!response.ok || !invoice.success) throw new Error(invoice.error || 'Initiali
 
 Use the returned `checkoutUrl`, which contains the actual `reference`. Hosted checkout is `/checkout/{reference}`; the embed is `/checkout/embed/{reference}`. Bare `/checkout` or `/pay` is not a valid invoice route. Initialized invoices have a 120-minute expiry; do not assume a reference is permanently reusable.
 
-Mainnet merchant checkout settles **USDC only**. Same-token payment needs no conversion. Check the invoice amount, recipient and network before the customer authorizes a payment.
+Merchant checkout settles **USDC only**. Customers can pay with USDC on Arc, or with USDC on Base through [Pay from Base](/payments/hosted-checkout#pay-from-base). Check the invoice amount, recipient and network before the customer authorizes a payment.
 
 ## Verify before fulfillment
 
@@ -54,8 +54,7 @@ Always perform server-side payment verification before fulfillment. Read [Webhoo
 ## Next steps
 
 - [Initialize reference](./api-reference/payments/initialize.mdx)
-- [Mainnet availability](/payments/availability)
 - [Hosted checkout](/payments/hosted-checkout)
-- [Streaming availability](/payments/streaming-payments)
-- [Escrow availability](/payments/escrow-and-disputes)
-- [x402 availability](/x402/overview)
+- [Payment links](/payments/payment-links)
+- [Payment protection](/payments/escrow-and-disputes)
+- [FlareHQ Jobs](/jobs/flarehq-jobs)

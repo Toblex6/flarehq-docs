@@ -30,11 +30,11 @@ An HTTP success or top-level **`status: true` means the record was read**, not t
 | `data.expiresAt` | Stored deadline or null for historical rows. |
 | `data.token`, `payToken`, `conversion` | Canonical settlement/pay-in token and saved conversion read-model; direct payments have no conversion. |
 
-Some historical token/conversion read failures degrade to USDC or null. A display fallback is not chain evidence. New mainnet invoices are USDC-only; [Flow swaps are a separate feature](/payments/availability).
+Some historical token read failures degrade to USDC or null. A display fallback is not chain evidence. Merchant invoices settle in USDC.
 
 ## State interpretation
 
-`PENDING` means the invoice is recorded, not necessarily that no transaction is in flight. `SUCCESS` is stored payment success. Other paths can store processing, error, expired or batch-specific states. In particular, nano batch `SETTLED` is not the checkout success enum.
+`PENDING` means the invoice is recorded, not necessarily that no transaction is in flight. `SUCCESS` is stored payment success. Other paths can store processing, error or expired states.
 
 This GET does **not** expire rows. Compare `expiresAt` yourself; a never-attempted expired invoice can still read `PENDING`. Merchant links last 24 hours; initialize invoices last 120 minutes. Before replacing one, reconcile any submitted payment so you do not collect twice.
 
@@ -52,12 +52,12 @@ if (result.data.status === 'SUCCESS') {
 }
 ```
 
-Examples are not performed production transactions. Unknown reference returns `404` with `status: false` and `Transaction reference not found.`. An internal read failure can instead return `500` with `error`/`details`; there is no universal error envelope.
+Examples show request and response shapes. Unknown reference returns `404` with `status: false` and `Transaction reference not found.`. An internal read failure can instead return `500` with `error`/`details`; there is no universal error envelope.
 
 Use bounded polling and independent reconciliation. The source handler does not call the shared payments limiter, so do not assume the documented payments tier is automatically applied here. Do not use a return URL or an [unsigned webhook](/developers/webhooks) as proof of settlement.
 
-This GET is different from `POST /api/payments/verify-onchain`: the POST can retry a pending or failed platform fee on an already successful invoice and return `alreadySettled` without validating the new hash. Do not use a paid invoice as a harmless read or replay probe. A fee that already succeeded must not be retried. See [mainnet availability](/payments/availability).
+This GET is different from `POST /api/payments/verify-onchain`: the POST can retry a pending or failed platform fee on an already successful invoice and return `alreadySettled` without validating the new hash. Do not use a paid invoice as a harmless read or replay probe. A fee that already succeeded must not be retried.
 
 - [Initialize](./initialize.mdx)
 - [Checkout paths](../checkout/pay.mdx)
-- [Payment availability](/payments/availability)
+- [What's live](/payments/availability)

@@ -48,20 +48,15 @@ Merchant preference notifications instead use the dispatcher envelope:
 }
 ```
 
-## Events found in source
+## Events
 
-These names are implementation observations, not a promise that every mainnet event can currently fire.
-
-| Handler family | Example event names |
+| Source | Event names |
 |---|---|
 | Payment settlement | `payment.settled`, `payment.auto_settled`, `payment.detected_and_settled` |
-| Nano ledger batches | `nano.batch_settled` |
-| Scheduled execution | `scheduled_payment.executed` |
-| Payroll | `payroll.completed` |
-| Escrow routes | `escrow.created`, `escrow.released`, `escrow.disputed`, `escrow.confirmed` |
-| Notification dispatcher | `payment.received`, `escrow.funded`, `escrow.incoming`, `refund.completed`, `dispute.opened`, `dispute.resolved`, `agent.budget_exceeded`, `cctp.transfer_completed`, `validation.requested` |
+| Payment protection | `escrow.created`, `escrow.released`, `escrow.disputed`, `escrow.confirmed` |
+| Notification dispatcher | `payment.received`, `escrow.funded`, `escrow.incoming`, `refund.completed`, `dispute.opened`, `dispute.resolved`, `cctp.transfer_completed` |
 
-The retired per-second stream handlers do not emit the old create/stop/withdraw/completed lifecycle. Mainnet escrow and ERC-8183 job streams remain unavailable. Read [payment availability](/payments/availability).
+Fields vary by event. Build your receiver to ignore events it does not use.
 
 ## Reconcile before fulfillment
 
