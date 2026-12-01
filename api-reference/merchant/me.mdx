@@ -17,7 +17,7 @@ Returns `success`, `merchant`, `settlementPreference`, `stats` and `recentPaymen
 - `stats`: total/successful payment counts, `volumeByCurrency`, deprecated mixed-unit `totalVolume` and success rate.
 - `recentPayments`: up to 20 rows with reference, amount, currency, stored status, timestamp and checkout URL.
 
-The handler queries only the latest **50** merchant rows before network filtering. Stats describe that sample, **not lifetime totals**. Mainnet views exclude explicit historical testnet rows. Status/timestamp are stored fields; there is no live chain reconciliation here. Use [the ledger](../payments/history.mdx) for the separate full-row view, and reconcile actual receipts when needed.
+The handler reads only the latest **50** merchant rows. Stats describe that sample, **not lifetime totals**. Status and timestamps are stored fields; there is no live chain read here. Use [the ledger](../payments/history.mdx) for all rows, and reconcile receipts when needed.
 
 Missing authentication returns `401`; the handler also maps caught read failures to `401` with `Invalid session`, so that message alone does not diagnose the cause.
 
@@ -33,4 +33,4 @@ Clears `merchant_token` and returns `success: true, message: 'Logged out.'`. If 
 
 - [Login](./login.mdx)
 - [Wallet](./wallet.mdx)
-- [Mainnet availability](/payments/availability)
+- [What's live](/payments/availability)

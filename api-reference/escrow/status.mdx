@@ -1,31 +1,36 @@
 ---
-title: "Stored escrow status and authenticated lists"
-sidebarTitle: "Escrow status"
-description: "GET /api/escrow/status is an internal-key database lookup, not a public or live-chain status endpoint."
+title: "Read protected payment status"
+sidebarTitle: "Status and lists"
+description: "GET /api/escrow/status returns one protected payment; GET /api/escrow/list returns a merchant's outgoing or a caller's incoming payments."
 ---
 
-## GET /api/escrow/status?reference={reference}
+## GET /api/escrow/status?reference=
 
-Requires an **active internal service API key**, not the merchant's own key or merchant/consumer session. GET does not bypass this gate. Use a server-side `x-api-key` header; do not put secrets into query URLs, browser code or logs even though the legacy middleware has a query-key path.
+Requires an internal service API key (`x-api-key` matching an active `ApiKey` record). A merchant API key is not accepted here; merchants read their payments with [`GET /api/escrow/list`](#get-api-escrow-list). Returns `success` and `escrow`: the stored record plus `isExpired`, `timeRemaining` (seconds, `0` once expired) and `explorerUrl` for the creation transaction.
 
-The handler looks up one Escrow row by reference. It is **not merchant-owner scoped** and does not read the contract or enforce a network availability gate. Missing key returns `401`; invalid/inactive key `403`; missing reference `400`; no row `404`; caught failures `500`.
+| Status | Meaning |
+|---|---|
+| `ACTIVE` | Funds are held. Either party can confirm or dispute before the deadline. |
+| `RELEASED` | Both parties confirmed. The beneficiary was paid minus the 25 bps fee. |
+| `DISPUTED` | Waiting for the arbiter. |
+| `REFUNDED` | The depositor reclaimed the full amount after the deadline, or the arbiter resolved to the depositor. |
 
-Returns `success` and `escrow`, spreading the stored row and adding `isExpired`, `timeRemaining` seconds and an explorer URL for the stored creation hash. These are database/time-derived fields, not live locked-balance or mined-settlement evidence. The current network's explorer base may not be appropriate for every historical row; verify chain identity before following a hash.
+`depositorConfirmed` and `beneficiaryConfirmed` show which side has confirmed an `ACTIVE` payment.
 
-Passing the deadline does not refund, release or change stored status. A disputed record cannot be refunded merely because `isExpired` is true. Do not use a cached status as an exact accounting or payout proof.
+Errors: `400` missing `reference`, `401` missing key, `403` invalid key, `404` unknown reference.
 
 ## GET /api/escrow/list
 
-The merchant-facing stored list instead requires an active verified merchant API key or supported merchant session. Normal rows are scoped by `merchantId`; optional `status`, `depositor` and `beneficiary` filter the returned rows. Metrics cover all that merchant's stored rows before those filters.
+**Outgoing** (default): requires a merchant session or API key and returns the payments that merchant created. Optional filters: `status`, `depositor`, `beneficiary`.
 
-`role=beneficiary` selects incoming escrows whose beneficiary wallet is in the caller's controlled-address set, regardless of creating merchant. It uses that role scope rather than the normal field filters. The consumer session alone is not accepted by this merchant list.
+**Incoming** (`?role=beneficiary`): returns payments where the signed-in caller (merchant or consumer) controls the beneficiary wallet, whichever merchant created them.
 
-Returns `success`, `metrics` and `escrows`, with confirmation links and derived expiry fields. `totalLocked` includes ACTIVE **and DISPUTED** rows. These are stored floating-point sums without a live contract/network reconciliation, not independently verified reserves. No pagination is implemented.
+Both return `metrics` (`total`, `active`, `released`, `disputed`, `refunded`, `totalLocked`, `totalReleased`) and `escrows`. Each entry includes `isExpired`, `timeRemaining`, `explorerUrl` and `confirmUrl`, the page where the beneficiary confirms.
 
-## Mainnet boundary
+Errors: `401` when no supported sign-in is present.
 
-Create/release/dispute are unavailable pending owner deployment and verification. A readable historical record does not activate those actions.
+## Reconcile before acting
 
-- [Creation](./create.mdx)
-- [Release](./release.mdx)
-- [Escrow availability](/payments/escrow-and-disputes)
+Read status before you retry a create, release or refund that timed out. A notification or redirect is a hint; the stored status and the contract are the record.
+
+The resolved state of a disputed payment is `RELEASED` when the arbiter paid the beneficiary and `REFUNDED` when it returned the funds to the depositor.

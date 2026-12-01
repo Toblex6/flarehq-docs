@@ -10,7 +10,7 @@ description: "Read the authenticated merchant's stored ledger and per-currency m
 
 Use the active verified merchant's `x-api-key` or supported `merchant_token` session. An invalid supplied key does not fall back to a cookie. Rows are scoped by `merchantId`, not a business-name label.
 
-The route implements **no** `limit`, `offset`, `status`, `from` or `to` filters, pagination, `hasMore` or total-page response. It fetches the merchant's rows and then applies network filtering; mainnet views exclude explicit historical testnet records without deleting them.
+The route implements **no** `limit`, `offset`, `status`, `from` or `to` filters, pagination, `hasMore` or total-page response. It returns all of the merchant's rows on this network.
 
 ## Response
 
@@ -42,6 +42,6 @@ if (!response.ok || ledger.status !== true) throw new Error('Ledger read failed'
 // Keep ledger.metrics.volumeByCurrency as separate currency buckets.
 ```
 
-This illustrative authenticated request was not run against production. A receipt hash and cached SUCCESS row should still be reconciled with the actual configured chain, parties and amount before accounting or fulfillment decisions.
+A receipt hash and cached `SUCCESS` row should still be reconciled with the chain, parties and amount before accounting or fulfillment decisions.
 
 Missing authentication returns `401`; read failure returns `500` with `status: false`. See [merchant profile](../merchant/me.mdx), [verification](./verify.mdx) and [errors](/developers/errors).

@@ -1,46 +1,48 @@
 ---
 title: "FlareHQ on Arc"
 sidebarTitle: "Introduction"
-description: "Checkout and agent tooling with clear mainnet availability."
+description: "What FlareHQ does on Arc mainnet and how the pieces fit together."
 ---
 
-FlareHQ connects merchant checkout and agent tooling to Arc through REST APIs. Checkout is non-custodial: the customer pays directly to the merchant wallet; FlareHQ never holds checkout funds. Do not extend that claim to every wallet service or to a contract-funded escrow.
+FlareHQ is a USDC payments layer on Arc mainnet. It gives merchants checkout and payment links, lets customers pay or bridge from Base, holds protected payments in an on-chain escrow, and runs a jobs board where clients pay workers on approval.
 
-## Mainnet availability
+## What you can use
 
-| Capability | Current status |
+| Feature | What it does |
 |---|---|
-| Checkout and payment links | Live; the customer pays the frozen merchant wallet directly |
-| Platform fees | Live; separate 25 bps merchant fee after a successful payment |
-| ArcFlareStream | Deployed on Arc Mainnet; job streams still need a funded ERC-8183 job |
-| CCTP bridging | Not yet proven end to end |
-| ERC-8183 jobs | Unavailable; no mainnet protocol address is configured |
-| Escrow | Unavailable pending deployment and verification |
-| x402 | Disabled on mainnet |
-| Payroll, scheduled payments and swaps | Not verified end to end |
+| [Hosted checkout](/payments/hosted-checkout) | Hosted and embedded checkout pages. The customer pays the merchant wallet directly. |
+| [Pay from Base](/payments/hosted-checkout#pay-from-base) | Customers pay an Arc invoice with USDC on Base. Circle CCTP mints it to the merchant wallet on Arc. |
+| [Payment links](/payments/payment-links) | Shareable single-payment links from the merchant dashboard or the API. |
+| [Bridge](/payments/cctp-bridge) | Move your own USDC from Base to your FlareHQ wallet on Arc. |
+| [Payment protection](/payments/escrow-and-disputes) | USDC held in FlareHQEscrow until both parties confirm, with disputes and refunds after the deadline. |
+| [FlareHQ Jobs](/jobs/flarehq-jobs) | Post a job, select a worker, fund it into escrow and release on approval. Workers can use [Telegram](/jobs/telegram). |
+| Wallets and dashboard | Circle wallets with email sign-in, or your own wallet. Send, receive, transaction history and analytics. |
 
-A passing offline test, an API route or an agent identity does not establish successful mainnet settlement. Reconcile the receipt, parties, token, amount and recipient credit before fulfilling a payment. Read [mainnet availability](/payments/availability).
+## Network
 
-## Networks
+| | Value |
+|---|---|
+| Network | Arc mainnet |
+| EVM chain ID | `5042` |
+| CCTP domain | `26` |
+| RPC | `https://rpc.mainnet.arc.io` |
+| Explorer | `https://explorer.arc.io` |
+| USDC (ERC-20 interface) | `0x3600000000000000000000000000000000000000`, 6 decimals |
 
-| Network | EVM chain ID | Use |
-|---|---|---|
-| Arc Mainnet | `5042` | Production; real funds |
-| Arc Testnet | `5042002` | Development with test tokens |
+The CCTP domain is not the chain ID. FlareHQ contract addresses are on the [contracts page](/contracts), and [`/api/network`](https://flarehq.xyz/api/network) returns the configuration the app uses.
 
-Production RPC is `https://rpc.mainnet.arc.io`; explorer is `https://explorer.arc.io`. USDC's ERC-20 interface is `0x3600000000000000000000000000000000000000`, with 6 decimals. CCTP domain `26` is **not** the EVM chain ID or the Bridge Kit destination name `Arc`.
+## Fees
 
-Check the application's server-resolved [`/api/network`](https://flarehq.xyz/api/network) descriptor before authorizing a transaction. [Get Test Tokens](https://faucet.circle.com) only for Arc Testnet. Never substitute a testnet contract for a missing mainnet deployment.
+- **Checkout:** a 25 bps (0.25%) platform fee is charged to the merchant as a separate transaction after a successful payment. The customer pays the invoice amount.
+- **Payment protection and Jobs:** a 25 bps fee is taken from the amount when it is released. Refunds have no fee.
+- **Bridge:** Circle's CCTP fee and the source-chain gas are shown before you sign.
 
-## Authentication and identity
+## Accounts
 
-API keys and `merchant_token`, `consumer_token`, and `admin_token` sessions are distinct. Use the endpoint's supported credential and a wallet you actually control. Creating an own-wallet request does not move funds; sends, savings and requests to a foreign payout retain the relevant payment-code checks.
-
-Agent identifiers are three labeled values: **Registry ID**, **ERC-8004 token ID**, and **SCA wallet**. Do not substitute one for another on owner-only policy, wallet or payment routes. Reputation is meaningful only when supplied by the backend; missing data is not a fabricated trust score.
+Merchants and consumers have separate accounts and sessions. Merchants get an API key for server-side calls. Consumers sign in with email (a Circle wallet is created for them) or with their own wallet. Payments from a Circle wallet are confirmed with the account's payment PIN when one is set. See [authentication](/authentication).
 
 ## Start here
 
-- [Quickstart](/quickstart): create an invoice with server-side authentication.
-- [Webhooks](/developers/webhooks): re-verify unsigned checkout notifications before fulfillment.
-- [Agent overview](/agents/overview): distinguish identity, treasury and protocol availability.
-- [API reference](./api-reference/overview.mdx): inspect current endpoint-specific limits.
+- [Quickstart](/quickstart): create an invoice and confirm payment.
+- [FlareHQ Jobs](/jobs/flarehq-jobs): hire and get paid.
+- [API reference](/api-reference/overview): endpoints and response formats.

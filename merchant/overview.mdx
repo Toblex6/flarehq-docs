@@ -4,9 +4,9 @@ sidebarTitle: "Merchant overview"
 description: "Verify your account, keep the API key server-side, and use an authenticated payout wallet."
 ---
 
-Your merchant account holds your business identity, payout wallet and API key. **The customer pays directly to the merchant wallet; FlareHQ never holds checkout funds.** Mainnet merchant invoice settlement is USDC-only.
+Your merchant account holds your business identity, payout wallet and API key. **The customer pays directly to the merchant wallet; FlareHQ never holds checkout funds.** Merchant invoices settle in USDC.
 
-Merchant link creation and hosted/embed rendering are live on Arc Mainnet. Creating a link or invoice stores an unpaid record and moves no funds. Account and wallet bindings are server-resolved. Read [mainnet availability](/payments/availability) before funded use.
+Creating a link or invoice stores an unpaid record and moves no funds. Account and wallet bindings are resolved by the server. Merchants can also create [protected payment links](/payments/escrow-and-disputes#ways-to-create-one) that hold the payment until both sides confirm.
 
 ## Account lifecycle
 
@@ -19,7 +19,7 @@ Merchant link creation and hosted/embed rendering are live on Arc Mainnet. Creat
 | Read ledger | `GET /api/payments/all` | Get your stored payment rows and separate currency metrics. |
 | Log out | `DELETE /api/merchant/me` | Clear the cookie and attempt account session-version invalidation. |
 
-Signup ignores bare external-wallet inputs. Link a wallet only after merchant authentication and signature proof. Keep the merchant API key in your backend secrets store; profile reads reveal only a hint. A separate `fhq_sec_...` checkout SDK credential and public SDK release are not supported. See [authentication](/authentication) and [SDK guidance](/developers/sdks).
+Signup ignores bare external-wallet inputs. Link a wallet only after merchant authentication and signature proof. Keep the merchant API key in your backend secrets store; profile reads reveal only a hint. See [authentication](/authentication) and [REST integration](/developers/sdks).
 
 The legacy `GET /api/merchant/dashboard` API is retired with `410`. The **dashboard page** at `/merchant/dashboard` is separate and uses the profile/ledger APIs. Never expect an API response to echo your full key.
 
@@ -27,7 +27,7 @@ Expired links use a neutral badge and a separate dashboard count; terminal failu
 
 ## Payout wallet
 
-Use [GET /api/merchant/wallet](../api-reference/merchant/wallet.mdx) with your merchant key or session. Mainnet Circle wallet checks can withhold stale/unverified addresses with `409` or retryable `503`; do not fund an address hidden by that gate.
+Use [GET /api/merchant/wallet](../api-reference/merchant/wallet.mdx) with your merchant key or session. The route can withhold an address it cannot confirm with Circle (`409`, or a retryable `503`); do not fund an address it withholds.
 
 - `PATCH /api/merchant/wallet` only switches back to Circle. It creates a **new** wallet rather than restoring an old one; already-Circle accounts with an address receive `409`.
 - [GET/POST /api/merchant/wallet/connect](../api-reference/merchant/wallet-connect.mdx) links MetaMask, WalletConnect or Coinbase after a nonce challenge and wallet signature. Keep the nonce cookie across both steps. FlareHQ does not store the external wallet's private key.

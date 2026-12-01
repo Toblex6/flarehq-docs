@@ -1,39 +1,59 @@
 ---
-title: "Escrow creation availability and contract deposit"
-sidebarTitle: "Create escrow"
-description: "POST /api/escrow/create is unavailable on mainnet pending owner deployment and verification."
+title: "Create a protected payment"
+sidebarTitle: "Create"
+description: "POST /api/escrow/create moves USDC from a merchant's Circle wallet into FlareHQEscrow for a named beneficiary."
 ---
 
-Mainnet escrow creation is **unavailable pending deployment and verification**. Missing configuration returns `503 escrow_unavailable`; invalid configuration returns `503 escrow_misconfigured`. Read [escrow availability](/payments/escrow-and-disputes).
+`POST /api/escrow/create` creates a protected payment in [FlareHQEscrow](/contracts) on Arc mainnet. The server approves USDC and calls `createEscrow` from the depositor's Circle wallet, so the funds leave that wallet when this call succeeds.
 
-The create network guard runs **before authentication**. Missing/invalid mainnet address returns `503 escrow_unavailable` or `escrow_misconfigured`, with no approval or creation attempt. Never supply a testnet address to mainnet configuration.
+## Authentication
 
-## Configured POST /api/escrow/create
+An active verified merchant API key (`x-api-key`) or merchant session. The depositor must be a wallet the authenticated merchant controls (`verifyCallerControlsAddress`). Merchants using their own external wallet cannot create through this route (`501`). Use a [protected payment link](/payments/escrow-and-disputes#ways-to-create-one) instead, which the payer funds from their own wallet.
 
-Requires an active verified merchant's API key or supported merchant session. The depositor must pass `verifyCallerControlsAddress` as that merchant's controlled wallet. External-wallet creation is unsupported (`501`); this route expects Circle server-authorized execution.
+## Body
 
-| Field | Behavior |
+| Field | Description |
 |---|---|
-| `depositorSCA` | Required valid EVM wallet controlled by the authenticated merchant. |
-| `depositorWalletId` | Required legacy Circle UUID field. The current handler checks presence but signs by the authorized address; this field is **not** independent signing authority or a live UUID/address proof. |
-| `beneficiarySCA` | Required valid recipient address, distinct from the depositor. Not necessarily the creating merchant or a Circle SCA. |
-| `amount` | Positive USDC decimal, up to 6 places and at most 10,000,000. |
-| `deadlineHours` | Default 24; strictly positive and at most 720. Expiry is not automatic payout. |
-| `condition` | Optional text; on-chain default is `No condition set`, while omitted database condition is null. |
-| `webhookUrl` | Optional best-effort notification input, not a signed delivery guarantee. |
+| `depositorSCA` | Required. The merchant-controlled wallet that pays. |
+| `depositorWalletId` | Required. The Circle wallet ID of the depositor, returned by `GET /api/agent/status`. Signing is bound to `depositorSCA`. |
+| `beneficiarySCA` | Required. The recipient address. Must differ from the depositor. It can be a merchant, consumer or external wallet. |
+| `amount` | Required. USDC as a positive decimal string, up to 6 places. Amounts above the per-payment maximum are rejected with `400`, and the error message states the limit. |
+| `deadlineHours` | Optional. Default 24, maximum 720. |
+| `condition` | Optional. Text stored with the payment, for example what must be delivered. |
+| `webhookUrl` | Optional. Receives notifications for this payment. See [webhooks](/developers/webhooks). |
 
-The server generates the reference and bytes32 on-chain ID, approves USDC, then submits escrow creation. The named contract holds the deposit; **checkout's “FlareHQ never holds funds” description does not mean escrow has no contract custody**.
+```javascript
+const res = await fetch('https://flarehq.xyz/api/escrow/create', {
+  method: 'POST',
+  headers: { 'x-api-key': process.env.FLAREHQ_API_KEY, 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    depositorSCA: '0xYourMerchantWallet',
+    depositorWalletId: 'your-circle-wallet-id',
+    beneficiarySCA: '0xBeneficiary',
+    amount: '25.00',
+    deadlineHours: 72,
+    condition: 'Logo files delivered',
+  }),
+});
+```
 
-Creation classifies the beneficiary as merchant, consumer, agent or external before persisting the row and attempts notification. Success includes `success`, `escrow`, creation hash/explorer URL, contract address, beneficiary kind/confirmation URL and next-step templates.
+## Response
 
-## Deadlines and uncertainty
+`success`, the stored `escrow` (including its `reference`), the creation transaction hash and explorer URL, the contract address, the beneficiary's kind and confirmation URL, and next-step hints. The status starts as `ACTIVE`.
 
-Two confirmations release to the beneficiary. Either party can dispute before expiry; a disputed escrow requires administrator resolution. An undisputed expired escrow can be refunded by the depositor. Nothing is transferred merely because a deadline passed or a confirmation URL was opened.
+FlareHQ classifies the beneficiary (merchant, consumer or external wallet) and notifies it with a link to confirm.
 
-Approval, creation, persistence and notifications are **not atomic**. There is no client idempotency key. Reconcile the original Circle operation, receipt, contract balances/state and row before retrying a timeout; a `500` after creation does not undo a deposit.
+## Rules
 
-The locally tested contract rejects inexact deposits and payouts. Mainnet token/fee behavior must be reverified; testnet fee assumptions are not a deployment guarantee. Safe administration and production configuration remain owner-only.
+- Release needs a confirmation from both parties before the deadline. See [release](./release.mdx).
+- Either party can [dispute](./dispute.mdx) before the deadline.
+- After the deadline, the depositor can [refund](./refund.mdx) an undisputed payment.
+- A 25 bps fee is taken on release. Refunds have no fee.
+
+## Retries
+
+Approval and creation are separate transactions and the route has no idempotency key. If a request times out, check [`/api/escrow/list`](./status.mdx) and the depositor's wallet activity before calling it again, so you do not lock the amount twice.
 
 - [Release](./release.mdx)
-- [Dispute](./dispute.mdx)
-- [Stored status](./status.mdx)
+- [Refund](./refund.mdx)
+- [Status and lists](./status.mdx)

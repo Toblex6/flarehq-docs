@@ -18,7 +18,7 @@ The session lasts 30 days and is bound to the database account/session version. 
 
 [GET /api/consumer/balance](../api-reference/consumer/balance.mdx) reads the configured network's canonical token balance. It defaults to USDC; EURC/CIRBTC depend on network support. Balance output is not a fixed six-place accounting string or fixed-block reconciliation proof.
 
-[GET /api/consumer/activity](../api-reference/consumer/activity.mdx) merges a recent stored-payment sample with EXECUTED swaps and COMPLETED external bridge intents. It is not an exhaustive wallet transaction scan. Pending requests, row timestamps and display direction do not independently establish payment.
+[GET /api/consumer/activity](../api-reference/consumer/activity.mdx) merges recent stored payments with completed bridge transfers. It is not an exhaustive wallet transaction scan. Pending requests, row timestamps and display direction do not independently establish payment.
 
 ## Send or request
 
@@ -26,14 +26,14 @@ The session lasts 30 days and is bound to the database account/session version. 
 
 An own-wallet consumer `request` skips payment PIN when `payoutAddress` is omitted or equals the signed-in wallet. This creates an unpaid invoice to the signed-in Circle consumer; it does not debit the consumer.
 
-Sending, saving and foreign-payout requests retain applicable step-up. A canceled PIN dialog executes nothing, and an assistant's parsed reply is a proposal, not proof that a transfer or schedule exists.
+Sending, saving and foreign-payout requests require the payment PIN when one is set. A canceled PIN dialog executes nothing.
 
-Telegram workers use the same ConsumerAccount/session boundary; wallet setup is not a separate Telegram authority. Protected execution requires the owner's own login and step-up.
+Telegram workers use the same consumer account. Payouts from Telegram use the same PIN check as the web. See [Telegram](/jobs/telegram).
 
-## Bridge, swap and unavailable features
+## Bridge from Base
 
-Circle bridge and external-wallet bridge are different paths. The Circle server-authorized path is unavailable on mainnet with the installed adapter and does **not** provision a source-chain wallet. External bridging requires source funds and gas, an EXTERNAL session matching the connected signer and a server-linked Arc destination. The connected checkout signer is not the logged-in Circle consumer. Account bindings and signing stay with the owner. See [CCTP](/payments/cctp-bridge).
+Consumers can move their own USDC from Base to their FlareHQ wallet on Arc. The Base wallet signs the transfer, and the destination is always the Arc wallet linked to the account. The Base wallet needs the USDC plus ETH for gas. See [Bridge from Base](/payments/cctp-bridge).
 
-Separate Flow swaps are not verified end to end on mainnet. Mainnet x402, unconfigured ERC-8183 actions and job streams are unavailable. Do not fund an SCA or EOA based on a promised automatic job payout or per-second salary.
+## Jobs and protected payments
 
-Read [mainnet availability](/payments/availability) and verify the actual network, wallet binding, recipient and evidence before authorizing funds.
+Consumers can post or take work on [FlareHQ Jobs](/jobs/flarehq-jobs) and be the payer or the recipient of a [protected payment](/payments/escrow-and-disputes). Check the network, wallet, recipient and amount before you approve any payment.

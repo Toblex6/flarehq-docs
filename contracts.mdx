@@ -1,0 +1,38 @@
+---
+title: "Contracts and addresses"
+sidebarTitle: "Contracts"
+description: "The Arc mainnet contracts and addresses FlareHQ uses."
+---
+
+FlareHQ runs on **Arc mainnet** (EVM chain ID `5042`, CCTP domain `26`). The RPC is `https://rpc.mainnet.arc.io` and the explorer is `https://explorer.arc.io`.
+
+## FlareHQ contracts
+
+| Contract | Address | Purpose |
+|---|---|---|
+| FlareHQEscrow | [`0x065D6F3aaD2D493FC6a8cB4aE8911bBccc707AD6`](https://explorer.arc.io/address/0x065D6F3aaD2D493FC6a8cB4aE8911bBccc707AD6) | Payment protection and FlareHQ Jobs. Holds USDC until both parties confirm, the deadline passes, or the arbiter resolves a dispute. |
+| Owner and treasury (Safe) | [`0x0B0c2386CAbfeE832b8C5781751aa547b63Eb07e`](https://explorer.arc.io/address/0x0B0c2386CAbfeE832b8C5781751aa547b63Eb07e) | Multisig that owns FlareHQEscrow and receives the 25 bps release fee. |
+
+## Tokens
+
+| Token | Address | Decimals |
+|---|---|---|
+| USDC (ERC-20 interface) | `0x3600000000000000000000000000000000000000` | 6 |
+
+USDC is also Arc's native gas asset. The ERC-20 interface above is the one FlareHQ uses for checkout, payment protection and Jobs.
+
+## FlareHQEscrow rules
+
+- **Release:** both the depositor and the beneficiary confirm before the deadline. The beneficiary receives the amount minus a **25 bps (0.25%)** fee, which goes to the treasury.
+- **Refund:** after the deadline, the depositor can reclaim an undisputed escrow in full. No fee applies.
+- **Dispute:** either party can open a dispute before the deadline. Funds stay in the contract until the arbiter resolves it to the beneficiary or the depositor. The arbiter cannot create, release, refund or redirect funds.
+- **Ownership:** two-step transfer (`Ownable2Step`). The owner is the Safe above.
+- **Exact amounts:** deposits and payouts are checked by balance delta, so fee-on-transfer tokens are rejected.
+
+## Checkout is not escrow
+
+Checkout payments go directly from the customer to the merchant wallet. They never pass through FlareHQEscrow, and FlareHQ never holds checkout funds.
+
+## Check the live configuration
+
+`GET https://flarehq.xyz/api/network` returns the network descriptor the app uses (chain ID, RPC, explorer and token addresses). Compare it with this page before you sign a transaction.

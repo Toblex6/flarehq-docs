@@ -6,9 +6,9 @@ description: "GET /api/consumer/balance reads a canonical supported token on the
 
 Requires a database-bound `consumer_token` session. The wallet is resolved from that session, never an arbitrary address query or merchant key.
 
-`GET /api/consumer/balance?currency=USDC` defaults to USDC and accepts case-normalized USDC, EURC or CIRBTC. The requested token must be supported on the selected network. CIRBTC is balance/swap scope only, not a merchant invoice settlement token.
+`GET /api/consumer/balance?currency=USDC` defaults to USDC. The `currency` must be a token supported on Arc; merchant invoices settle in USDC.
 
-Success returns `success`, `balance`, `currency`, canonical `token` (`symbol`, `address`, `decimals`) and `walletAddress`. The server reads `balanceOf` using central network configuration and token identity; old `ARC_USDC_ADDRESS` overrides are not the authority.
+Success returns `success`, `balance`, `currency`, `token` (`symbol`, `address`, `decimals`) and `walletAddress`.
 
 `balance` is `String` of a JavaScript-number conversion. It is **not guaranteed to have six fractional places** or preserve arbitrary base-unit precision. Use exact on-chain units at a fixed block for reconciliation; the endpoint does not return a block tag. USDC's native 18-decimal and ERC-20 6-decimal views describe the same asset, not separate funds.
 
@@ -25,4 +25,4 @@ if (!response.ok || result.success !== true) throw new Error('Balance read faile
 
 - [Activity](./activity.mdx)
 - [Session](./session.mdx)
-- [Mainnet availability](/payments/availability)
+- [What's live](/payments/availability)

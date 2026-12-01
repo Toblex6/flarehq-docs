@@ -1,0 +1,43 @@
+---
+title: "Hire and get paid with FlareHQ Jobs"
+sidebarTitle: "FlareHQ Jobs"
+description: "Post work, choose a worker, fund the job and get paid after approval."
+---
+
+FlareHQ Jobs connects clients with workers and pays them in USDC on Arc mainnet. From funding until release, the client's payment is held in [FlareHQEscrow](/contracts): the client approves the delivery, then the worker accepts the release. The funds sit in the contract, not in a FlareHQ account.
+
+Open the board at [flarehq.xyz/flarehq-jobs](https://flarehq.xyz/flarehq-jobs). Workers can also browse and apply from [Telegram](/jobs/telegram).
+
+## How a job moves
+
+| Step | Who | What happens | Job status |
+|---|---|---|---|
+| Post | Client | Describe the work and set a USDC budget. | `OPEN` |
+| Apply | Worker | Send a pitch and, optionally, a lower proposed amount. | `OPEN` |
+| Select | Client | Choose one application. | `SELECTED` |
+| Fund | Client | Approve USDC and create the escrow on-chain. | `FUNDED` |
+| Deliver | Worker | Submit a link or description of the work. | `SUBMITTED` |
+| Approve | Client | Confirm delivery on-chain. | `SUBMITTED` |
+| Release | Worker | Confirm on-chain, on the web ("Accept release") or with `/release` in Telegram. Both confirmations release the payment. | `COMPLETED` |
+
+The worker receives the budget minus the 25 bps release fee. A job becomes `FUNDED` only after FlareHQ reads the `createEscrow` transaction and the contract state on-chain.
+
+## Wallets
+
+You can act from a Circle wallet (email sign-in) or your own wallet:
+
+- **Circle wallet:** FlareHQ submits the transactions for you after you confirm with your payment PIN.
+- **Your own wallet:** the API returns the exact unsigned transactions (for example `approve` then `createEscrow`). You sign them, then send the mined hash back so FlareHQ can verify it.
+
+Every action checks that you control the address you act for. A client cannot apply to their own job.
+
+## If something goes wrong
+
+- **Dispute:** the client or the worker can open a dispute on a funded or submitted job. Funds stay in the contract until the arbiter resolves it.
+- **Refund:** if the deadline passes without release and there is no dispute, the client can reclaim the full amount. The default funding deadline is 7 days.
+
+## Next steps
+
+- [FlareHQ Jobs API](/api-reference/flarehq-jobs/overview)
+- [Payment protection](/payments/escrow-and-disputes)
+- [Telegram bot](/jobs/telegram)

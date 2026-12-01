@@ -1,33 +1,43 @@
 ---
-title: "Confirm delivery for an escrow release"
-sidebarTitle: "Release escrow"
-description: "POST /api/escrow/release needs a controlled escrow-party wallet; one confirmation is not a payout."
+title: "Confirm and release a protected payment"
+sidebarTitle: "Release"
+description: "POST /api/escrow/release records one party's delivery confirmation. The payment is released once both parties have confirmed."
 ---
 
-Mainnet escrow is **unavailable pending owner deployment and verification**. The network guard returns `503 escrow_unavailable`/`escrow_misconfigured` before body/authentication/chain operations.
+`POST /api/escrow/release` calls `confirmDelivery` on [FlareHQEscrow](/contracts) for one party. The payment is released to the beneficiary when **both** the depositor and the beneficiary have confirmed before the deadline. The confirmations can come in either order.
 
-## Configured request
+## Authentication
 
-Send `reference` and `callerSCA` to `POST /api/escrow/release`. The stored row must be ACTIVE with a contract ID; the caller address must be its depositor or beneficiary. The server requires `verifyCallerControlsAddress` under the applicable merchant key/session, consumer session or explicitly bound internal-agent identity. Applicable consumer `consumer.escrow-act` step-up remains required.
+A merchant API key or session, or a consumer session. The caller must control `callerSCA` (`verifyCallerControlsAddress`), and `callerSCA` must be the depositor or the beneficiary. Consumers with a payment PIN set must pass the PIN step-up.
 
-A merchant key is not control of the other party's wallet. An arbitrary address, full API key or a successful read does not authorize release.
+## Body
 
-## Execution and response
+| Field | Description |
+|---|---|
+| `reference` | Required. The protected payment's reference. |
+| `callerSCA` | Required. The depositor or beneficiary wallet confirming. |
 
-- Circle-bound parties use server-authorized `confirmDelivery` execution.
-- External **merchant** wallets receive `pendingSignature: true`, a queued request ID and transaction payload. Their wallet must broadcast; queue success is **not confirmation or payout**.
-- Non-merchant branches still use Circle execution; do not assume this route implements a general external-consumer signature/resume flow. An external beneficiary has a separate evidence-recording endpoint after its own on-chain confirmation.
+## Response
 
-After Circle execution the server reads `getEscrow` and mirrors both confirmation flags. A one-sided confirmation stays ACTIVE; both flags produce RELEASED. Failed state read returns `500` without advancing stored flags, even when the transaction may already have landed.
+| Field | Description |
+|---|---|
+| `escrow` | The updated record, with `depositorConfirmed`, `beneficiaryConfirmed` and `status`. |
+| `released` | `true` when this confirmation completed the release. |
+| `txHash`, `explorerUrl` | The confirmation transaction. |
+| `message` | Either that the payment was released or that the other party still needs to confirm. |
 
-Confirmed success includes `success`, updated `escrow`, `txHash`, `explorerUrl` and `released`. Require `released: true` and reconcile actual beneficiary credit before a payout claim. Secondary ledger/webhook effects are best-effort. No client idempotency key or complete chain/database atomicity is implemented.
+FlareHQ reads the confirmation flags back from the contract after the transaction, so the stored state always matches the chain. On release the beneficiary receives the amount minus a 25 bps fee.
 
-## External beneficiary evidence
+A merchant using its own external wallet gets `pendingSignature: true` and an unsigned `confirmDelivery(bytes32)` transaction to sign. FlareHQ verifies the receipt before it records the confirmation.
 
-`POST /api/escrow/{reference}/beneficiary-confirm` is a separate public, rate-limited recording path with `callerSCA` and actual mined `txHash`. It checks the transaction's sender, destination, selector, decoded escrow ID, successful receipt and authoritative confirmation state. It **does not sign or move funds itself**; the beneficiary's own wallet transaction does.
+## Errors
 
-The locally tested contract prevents normal confirmation on disputed/expired/settled records. Dispute resolution is administrator-only and cannot be bypassed by this release API. Safe decisions require Safe authorization, not the server's EOA key.
+| Status | Cause |
+|---|---|
+| `400` | Missing fields, or the payment is not `ACTIVE`. |
+| `403` | `callerSCA` is not a party, or the caller does not control it. |
+| `404` | Unknown reference. |
+| `409` | The deadline has passed. The depositor can [refund](./refund.mdx) instead. |
+| `500` | The transaction failed, or the contract state could not be read afterwards. Nothing is recorded in that case; check [status](./status.mdx) and retry. |
 
-- [Creation](./create.mdx)
-- [Dispute](./dispute.mdx)
-- [Availability](/payments/escrow-and-disputes)
+A disputed payment cannot be confirmed. It is settled by the arbiter. See [dispute](./dispute.mdx).

@@ -1,29 +1,38 @@
 ---
-title: "Dispute an active escrow"
-sidebarTitle: "Dispute escrow"
-description: "POST /api/escrow/dispute freezes the deposit; resolution depends on the contract administrator."
+title: "Dispute a protected payment"
+sidebarTitle: "Dispute"
+description: "POST /api/escrow/dispute freezes an active protected payment until the arbiter resolves it."
 ---
 
-Mainnet escrow is unavailable pending deployment/verification. The guard returns `503 escrow_unavailable` or `escrow_misconfigured` before authentication/chain execution. **No mainnet dispute or Safe decision was submitted.**
+`POST /api/escrow/dispute` calls `dispute` on [FlareHQEscrow](/contracts). The USDC stays in the contract. Confirmation and refund stop until the arbiter resolves the dispute to the beneficiary (minus the 25 bps fee) or back to the depositor in full.
 
-## Configured request
+## Authentication
 
-`POST /api/escrow/dispute` accepts `reference`, `callerSCA` and optional `reason`, defaulting to `No reason provided`.
+A merchant API key or session, or a consumer session. The caller must control `callerSCA` (`verifyCallerControlsAddress`), and `callerSCA` must be the depositor or the beneficiary. Consumers with a payment PIN set must pass the PIN step-up.
 
-The stored row must be ACTIVE with a contract ID. `callerSCA` must match depositor or beneficiary, and `verifyCallerControlsAddress` must authorize that party under the applicable merchant/consumer/internal-agent identity. Consumer step-up remains required where applicable. Being the escrow's creating merchant is not permission to impersonate its beneficiary.
+## Body
 
-Circle execution submits `dispute(bytes32,string)`. External merchant wallets instead receive a queued transaction with `pendingSignature: true`; their wallet must broadcast and supply verified evidence. Non-merchant branches still use Circle, not a universal external-wallet resume flow.
+| Field | Description |
+|---|---|
+| `reference` | Required. The protected payment's reference. |
+| `callerSCA` | Required. The depositor or beneficiary wallet opening the dispute. |
+| `reason` | Recommended. Why you are disputing. It is stored on-chain. |
 
-After Circle completion, success returns the updated DISPUTED row, transaction hash, explorer URL and message. The route attempts an unsigned best-effort webhook. A queued request or delivered notification alone does not prove the contract is disputed. Reconcile the receipt/event and contract state independently.
+The payment must be `ACTIVE` and before its deadline. The contract rejects a dispute after the deadline or on a payment that is already disputed.
 
-## Resolution and custody
+## Response
 
-A dispute **does not move funds**: the deposit remains in the escrow contract. Normal confirmation and expiry refund cannot bypass a disputed record. The locally tested contract lets its administrator resolve to the beneficiary or depositor; it does not provide an arbitrary split/third-party payout.
+`success`, the updated `escrow` (status `DISPUTED`, `disputeReason`, `disputedBy`), `txHash` and `explorerUrl`. A merchant using its own external wallet gets `pendingSignature: true` and an unsigned `dispute(bytes32,string)` transaction to sign.
 
-Administrator identity and Safe acceptance must be verified after owner deployment. The existing server EOA signing path cannot sign on behalf of a Safe. An API message saying “admin will review” is not a resolution guarantee, automatic refund or Safe transaction submission.
+## Evidence
 
-No client idempotency key or atomic chain/database dispute lifecycle exists here. A failed response may follow a successful transaction. Inspect the original operation before retrying or taking another funds action.
+Either party can add evidence to a disputed payment with `POST /api/escrow/evidence` and `{ reference, callerSCA, type, content }`, where `type` is `text` or `link` and `content` is at most 5,000 characters. `GET /api/escrow/evidence?reference=` lists it. Evidence is stored by FlareHQ for the arbiter and is not written on-chain.
 
-- [Release](./release.mdx)
-- [Status](./status.mdx)
-- [Owner deployment boundary](/payments/escrow-and-disputes)
+## Errors
+
+| Status | Cause |
+|---|---|
+| `400` | Missing fields, or the payment is not `ACTIVE`. |
+| `403` | `callerSCA` is not a party, or the caller does not control it. |
+| `404` | Unknown reference. |
+| `500` | The transaction failed, for example because the deadline has passed. |
