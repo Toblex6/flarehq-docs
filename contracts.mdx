@@ -35,4 +35,4 @@ Checkout payments go directly from the customer to the merchant wallet. They nev
 
 ## Check the live configuration
 
-`GET https://flarehq.xyz/api/network` returns the network descriptor the app uses (chain ID, RPC, explorer and token addresses). Compare it with this page before you sign a transaction.
+`GET https://flarehq.xyz/api/network` returns the network descriptor the app uses: `name`, `label`, `chainId`, `explorerBaseUrl` and `erc8183Address`. It does not return RPC URLs, contract addresses or token addresses; those are listed on this page. Compare this page before you sign a transaction.
