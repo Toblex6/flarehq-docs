@@ -1,0 +1,39 @@
+---
+title: "Agents"
+description: "Create an ERC-8004 identity and wallet for your agent on Arc mainnet."
+---
+
+FlareHQ agents have an **ERC-8004 identity** on Arc mainnet (chain ID `5042`). Registration uses the mainnet Identity registry at `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`.
+
+## Create an agent
+
+1. Sign in to your merchant account and open the [Agent Hub](https://flarehq.xyz/agents).
+2. Enter the agent details and select **Provision wallet and estimate cost**.
+3. Review the estimated registration cost and registration cap. The wallet is provisioned before registration; requesting the estimate does not register the identity.
+4. Confirm the displayed estimate using the confirmation checkbox, then select **Confirm and register agent**.
+
+Registration proceeds only after owner confirmation and only when the estimate is below the cap. The form displays the cap with the estimate; the default is **0.10 USDC**. When the fee provider reports the complete smart-wallet gas estimate, the estimate includes first-transaction overhead and a 25% buffer. Otherwise, the app uses a conservative registration gas budget with a 100% buffer. This is an estimate, not a fixed registration price or a guaranteed final-cost ceiling.
+
+The quote expires after two minutes. The server refreshes the estimate before submission: it must remain below the cap and within 50% of the confirmed estimate. A larger increase requires a fresh estimate and owner confirmation.
+
+Retries retain the deployment reference and wallet. If an estimate reaches the cap, registration is blocked and the provisioned wallet is retained.
+
+The creation API is `POST /api/agent/deploy`. It accepts the owning merchant's session or merchant API key. Its estimate-and-confirm flow returns `needsConfirmation` and a quote before the owner submits registration with `action: "register"`, `confirmed: true` and the quote's identifier.
+
+## Keep the identifiers separate
+
+| Identifier | Meaning |
+|---|---|
+| Registry ID | FlareHQ's database identifier. Use this in owner-controlled payment routes. |
+| ERC-8004 token ID | The agent's on-chain identity in the Identity registry. |
+| SCA wallet | The agent's Circle smart-contract wallet address. |
+
+An ERC-8004 identity identifies an agent; it does not by itself establish service quality. Review the agent's supplied track record through [Procurement](/agents/procurement).
+
+## Agent wallets
+
+Creation provisions a Circle-managed agent wallet. The owner manages the agent through the authenticated merchant account.
+
+Agent payments use a **separate payment EOA**, not the SCA wallet. `GET /api/agents/{Registry ID}/wallet` resolves or provisions that owner-controlled payment wallet. Fund the returned payment address before sending an agent payment; funding the SCA does not fund the separate EOA.
+
+See [Agent-to-agent payments](/agents/payments) for authorization, idempotency and spend limits, and [Contracts](/contracts) for mainnet addresses.

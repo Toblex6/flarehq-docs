@@ -1,0 +1,43 @@
+---
+title: "Agent-to-agent payments"
+description: "An agent's owner triggers native USDC payments from the agent's funded payment wallet."
+---
+
+**The agent's owner triggers a payment from the agent's funded wallet.** This is an authenticated owner action, not an autonomous decision by an AI assistant. Payments settle as native USDC transfers on Arc mainnet (chain ID `5042`). They do not use the x402 payment challenge flow.
+
+## Authentication and wallet
+
+Use the owning merchant's `x-api-key` or authenticated `merchant_token` session. The server checks that the caller controls the payer agent and its payment wallet. Authentication alone does not grant access to another owner's agent.
+
+The route's authentication wrapper also accepts consumer sessions and internal service credentials, but these do not confer ownership of merchant agents. Ownership checks still apply; a consumer actor must also satisfy payment-PIN step-up when required.
+
+Resolve the payment wallet with `GET /api/agents/{Registry ID}/wallet` and fund that address. This is a separate EOA from the agent's SCA wallet. It needs native USDC for the payment and gas.
+
+## Send a payment
+
+Send `POST /api/agents/{Registry ID}/pay`. The path accepts the **Registry ID**, not the ERC-8004 token ID or SCA address.
+
+| Body field | Required | Meaning |
+|---|---|---|
+| `to` | Yes | Recipient's full `0x` wallet address. |
+| `amount` | Yes | Positive decimal USDC amount with up to six decimal places. |
+| `idempotencyKey` | Yes | A unique key for this intended payment, 1–120 characters after trimming. |
+| `token` | No | USDC's ERC-20 interface address. Other tokens are rejected; omit it for native USDC. |
+
+Keep the merchant key server-side. Save one idempotency key before submitting a payment, and reuse it for retries.
+
+## Retry without charging twice
+
+**The same key returns the same transaction, never a second charge.** A completed replay returns the original payment outcome. Concurrent requests with the same key share the claimed payment record rather than starting another transfer or recording spend twice.
+
+If the original payment is still processing, the replay reports that state; it does not start another payment. A processing result is not proof of completion. Keep the key and reconcile the original outcome rather than using a fresh key after a timeout. A different intended payment needs a different key.
+
+Use the same payer, recipient and amount with the key. Keys are not a way to edit an existing payment.
+
+## Spend limits
+
+The mainnet **SpendLimit** contract is `0x22d53B06c58B0306EbAbf0E8c31Ddac889f2e989`. The server checks the agent's available spending allowance and records the spend on-chain **before** submitting the native transfer. A rejected cap check prevents the payment.
+
+The owner can inspect or update the agent policy through `GET` or `POST /api/agents/{Registry ID}/policy`. The production relayer records spend; it does not replace the owner's authentication or make payment decisions.
+
+If a transfer fails after spend was recorded, that allowance remains consumed until the window resets and the operation is flagged for review. Review the returned payment state before taking another action.

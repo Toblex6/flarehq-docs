@@ -1,0 +1,34 @@
+---
+title: "Assistants"
+description: "Use merchant finance tools and the personal Flow assistant with account-scoped data and explicit payment confirmation."
+---
+
+FlareHQ has separate merchant and consumer assistants. Each uses the authenticated caller's account. A chat message does not grant access to another person's wallet or records.
+
+## Merchant assistant
+
+The merchant Money Assistant summarizes your merchant payment activity, sets and lists monthly category budgets, and creates, lists or completes bill and payment reminders.
+
+The endpoint is `POST /api/merchant/assistant`, with a `message` and your merchant session or merchant API key. Summaries, budgets and reminders are scoped to the authenticated merchant ID.
+
+Budgets are saved planning targets, not on-chain spending caps. Creating a reminder does not schedule or execute a payment. Marking a reminder complete updates the reminder; it does not prove that a bill was paid. The merchant assistant does not transfer funds or run payroll. Use [Payroll Chat](/payments/payroll) for contractor payment workflows.
+
+## Consumer assistant
+
+The Flow assistant uses your consumer session at `POST /api/consumer/assistant`. It interprets payment requests in conversation and presents a proposed action for you to review.
+
+Sending money, creating a payment request or setting up savings requires explicit confirmation of the proposed action. A parsed message alone moves no money. Check the amount and full recipient address before confirming. Sends, savings and requests paying a different wallet require payment-PIN step-up when enrolled; an own-wallet payment request creates an unpaid link without debiting your wallet.
+
+The assistant does not invent recipient addresses, select an unrelated payer or operate merchant or agent wallets on your behalf.
+
+## Your monthly outgoing payments
+
+Ask **“How much did I spend this month?”** to read your own completed, recorded outgoing payments for the current calendar month in UTC. The app calculates the totals from your payment history; the language model does not supply the numbers.
+
+- Only payments sent by your signed-in wallet are included.
+- Pending, failed and incoming payments are excluded.
+- Recorded wallet-funding payments are included.
+- **Swaps and gas fees are excluded.**
+- USDC and EURC totals remain separate.
+
+This is a payment-history summary, not a scan of every wallet transaction. If the app cannot calculate a complete total, it returns an error rather than an invented amount. Asking for the summary does not initiate a payment.
