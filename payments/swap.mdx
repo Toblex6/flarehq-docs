@@ -1,0 +1,29 @@
+---
+title: "Swap"
+description: "Swap USDC and EURC in your own wallet on Arc mainnet through UnitFlow V3."
+---
+
+Flow Swap converts **USDC to EURC** or **EURC to USDC** on Arc mainnet (chain ID `5042`). Execution uses UnitFlow V3. The input comes from your signed-in wallet, and the output returns to that same wallet. A swap is a conversion, not a payment to another person.
+
+## Make a swap
+
+1. Open [Flow](https://flarehq.xyz/consumer), sign in and choose **Swap**.
+2. Select USDC or EURC, choose the other token to receive and enter the amount.
+3. Review the rate, **Minimum received**, price impact, route and quote expiry.
+4. Select **Confirm swap** and authorize the operation.
+5. Wait for verification. The completed view shows the actual input and output, not just the quoted estimate.
+
+An expired quote must be refreshed and confirmed again. The app warns when the quote is more than 1% below the pool price and blocks it above 5%.
+
+## Authorize with your wallet
+
+- **FlareHQ wallet:** the app executes from your own Circle-managed wallet. When your account has a payment PIN enrolled, that PIN is required to authorize execution. Enter it when prompted. There is no browser-wallet approval popup.
+- **Connected wallet:** connect the same wallet you used to sign in. Your wallet signs the approvals and swap steps. Confirming on another network prompts a switch to Arc.
+
+Mainnet swaps settle directly through UnitFlow V3, without a USDC wrapping or unwrapping step. When you swap EURC for USDC, you receive native USDC in your wallet.
+
+## Recent activity
+
+After verification, Flow refreshes **Recent activity**. The entry reads **Swapped**, with the input amount and token followed by the output amount and token. It is shown as a swap, not as an incoming or outgoing payment. The received amount comes from verified execution.
+
+The consumer assistant's monthly outgoing-payment summary excludes swaps and gas fees. See [Assistants](/assistants/overview).

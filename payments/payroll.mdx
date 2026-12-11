@@ -1,0 +1,41 @@
+---
+title: "Payroll"
+description: "Pay contractors from your merchant vault or personal wallet with explicit account selection."
+---
+
+FlareHQ payroll pays contractors in USDC on Arc mainnet (chain ID `5042`). **Payroll Chat** lets you build a contractor list in conversation, review the payer and run payments from the selected account.
+
+## Choose who pays
+
+| Account | Open Payroll Chat | Payment source |
+|---|---|---|
+| Merchant | [Merchant payroll](https://flarehq.xyz/payroll-chat?account=merchant) | Your authenticated merchant's wallet, labeled **Merchant vault**. |
+| Consumer | [Personal payroll](https://flarehq.xyz/payroll-chat?account=consumer) | Your authenticated personal Flow wallet, labeled **Personal wallet**. |
+
+The `?account=merchant` and `?account=consumer` selections require the matching session. They do not grant access to an account. If both accounts are signed in and no selection is supplied, Payroll Chat asks you to choose. It does not silently fall back to the other account when the selected session cannot be verified.
+
+Check the account name and payer address displayed above the conversation before running payroll. Contractor drafts are saved separately for each account in your browser.
+
+## Add and review contractors
+
+Provide each contractor's name, full wallet address, amount in USDC and cadence. You can ask Payroll Chat to add, list or remove contractors and clear the list. Review the resulting addresses and amounts before asking it to run payroll.
+
+Adding a contractor or discussing a schedule does not itself send money. Payroll starts when you request a run.
+
+## Merchant payroll
+
+Merchant Payroll Chat submits the contractor list to `POST /api/payroll/run`. The server resolves the payer from the authenticated merchant; a request cannot select an unrelated wallet by supplying its address or wallet ID.
+
+The [Payroll page](https://flarehq.xyz/payroll) also supports merchant batch payments. Each recipient supplies `recipientSCA`, `amount` and an optional `label`. Use the owning merchant's session or merchant API key. Save the returned batch reference to look up the result with `GET /api/payroll/run?batchRef={reference}`.
+
+The run reports each recipient's outcome. A batch with failed payments or payments awaiting wallet approval is not complete. Check the batch and recipient states before attempting another run.
+
+## Personal payroll and PIN
+
+Personal Payroll Chat uses your consumer session and pays each contractor through the normal send flow: initialize a payment, then settle that reference. It does not submit your personal wallet to the merchant batch route.
+
+When your personal account requires payment-PIN step-up, Payroll Chat opens **Authorize payroll**. Enter the PIN to continue the run. Canceling stops the remaining payments; already completed payments remain completed. The PIN is scoped to the run and is not stored with the contractor draft.
+
+## Payroll contract
+
+The mainnet **Payroll** contract is `0x5a425dD4FEc5F70E78774534926533556DE49A15`. Its owner is the FlareHQ Safe, and its relayer has the operational execution role. This contract is distinct from the merchant batch API and personal send flows described above; those flows do not imply that every contractor payment passes through the contract. See [Contracts](/contracts).

@@ -45,24 +45,29 @@
             "pages": [
               "introduction",
               "quickstart",
+              "payments/availability",
               "authentication"
             ]
           },
           {
-            "group": "Payments",
+            "group": "Features",
             "pages": [
-              "payments/availability",
-              "payments/hosted-checkout",
-              "payments/payment-links",
+              {
+                "group": "Checkout",
+                "pages": ["payments/hosted-checkout", "payments/payment-links"]
+              },
               "payments/cctp-bridge",
-              "payments/escrow-and-disputes"
-            ]
-          },
-          {
-            "group": "Work",
-            "pages": [
+              "payments/escrow-and-disputes",
               "jobs/flarehq-jobs",
-              "jobs/telegram"
+              "jobs/telegram",
+              "payments/swap",
+              {
+                "group": "Agents and agent payments",
+                "pages": ["agents/overview", "agents/payments"]
+              },
+              "payments/payroll",
+              "agents/procurement",
+              "assistants/overview"
             ]
           },
           {

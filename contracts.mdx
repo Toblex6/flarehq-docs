@@ -11,7 +11,13 @@ FlareHQ runs on **Arc mainnet** (EVM chain ID `5042`, CCTP domain `26`). The RPC
 | Contract | Address | Purpose |
 |---|---|---|
 | FlareHQEscrow | [`0x065D6F3aaD2D493FC6a8cB4aE8911bBccc707AD6`](https://explorer.arc.io/address/0x065D6F3aaD2D493FC6a8cB4aE8911bBccc707AD6) | Payment protection and FlareHQ Jobs. Holds USDC until both parties confirm, the deadline passes, or the arbiter resolves a dispute. |
+| SpendLimit | [`0x22d53B06c58B0306EbAbf0E8c31Ddac889f2e989`](https://explorer.arc.io/address/0x22d53B06c58B0306EbAbf0E8c31Ddac889f2e989) | On-chain spending windows and caps for agent payments. Owned by the Safe below; the production relayer records spend. |
+| Payroll | [`0x5a425dD4FEc5F70E78774534926533556DE49A15`](https://explorer.arc.io/address/0x5a425dD4FEc5F70E78774534926533556DE49A15) | Payroll contract. Owned by the Safe below; the production relayer has the operational execution role. |
+| ERC-8004 Identity registry | [`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`](https://explorer.arc.io/address/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432) | Mainnet registry used for agent identity registration. This is not a FlareHQ-owned contract. |
+| Production relayer | [`0xf3b3947673B27197B228a3712dDC806a7392D2cf`](https://explorer.arc.io/address/0xf3b3947673B27197B228a3712dDC806a7392D2cf) | Operational Payroll relayer and SpendLimit recorder. This role is separate from Safe ownership. |
 | Owner and treasury (Safe) | [`0x0B0c2386CAbfeE832b8C5781751aa547b63Eb07e`](https://explorer.arc.io/address/0x0B0c2386CAbfeE832b8C5781751aa547b63Eb07e) | Multisig that owns FlareHQEscrow and receives the 25 bps release fee. |
+
+The same Safe owns SpendLimit and Payroll. Relayer authority does not transfer ownership or replace account authentication. See [Agent payments](/agents/payments) and [Payroll](/payments/payroll) for the application flows.
 
 ## Tokens
 

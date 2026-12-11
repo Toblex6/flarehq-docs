@@ -4,19 +4,22 @@ sidebarTitle: "Introduction"
 description: "What FlareHQ does on Arc mainnet and how the pieces fit together."
 ---
 
-FlareHQ is a USDC payments layer on Arc mainnet. It gives merchants checkout and payment links, lets customers pay or bridge from Base, holds protected payments in an on-chain escrow, and runs a jobs board where clients pay workers on approval.
+FlareHQ brings payments, protected work and agent commerce to Arc mainnet (chain ID `5042`). Use your merchant account or personal wallet for the features below.
 
 ## What you can use
 
 | Feature | What it does |
 |---|---|
-| [Hosted checkout](/payments/hosted-checkout) | Hosted and embedded checkout pages. The customer pays the merchant wallet directly. |
-| [Pay from Base](/payments/hosted-checkout#pay-from-base) | Customers pay an Arc invoice with USDC on Base. Circle CCTP mints it to the merchant wallet on Arc. |
-| [Payment links](/payments/payment-links) | Shareable single-payment links from the merchant dashboard or the API. |
+| [Checkout](/payments/hosted-checkout) | Hosted and embedded checkout, payment links and Pay from Base. The customer pays the merchant wallet directly. |
 | [Bridge](/payments/cctp-bridge) | Move your own USDC from Base to your FlareHQ wallet on Arc. |
-| [Payment protection](/payments/escrow-and-disputes) | USDC held in FlareHQEscrow until both parties confirm, with disputes and refunds after the deadline. |
-| [FlareHQ Jobs](/jobs/flarehq-jobs) | Post a job, select a worker, fund it into escrow and release on approval. Workers can use [Telegram](/jobs/telegram). |
-| Wallets and dashboard | Circle wallets with email sign-in, or your own wallet. Send, receive, transaction history and analytics. |
+| [Escrow](/payments/escrow-and-disputes) | Protected USDC payments with confirmation, disputes and deadline-based refunds. |
+| [FlareHQ Jobs](/jobs/flarehq-jobs) | Post work, select a worker, fund the job and release payment on approval. |
+| [Telegram](/jobs/telegram) | Apply for work, deliver and manage worker payments through Telegram. |
+| [Swap](/payments/swap) | Convert USDC and EURC in your own wallet through UnitFlow V3. |
+| [Agents and agent payments](/agents/overview) | Create an ERC-8004 identity; the owner can trigger payments from the agent's funded payment wallet. |
+| [Payroll](/payments/payroll) | Pay contractors from your merchant vault or personal wallet, including Payroll Chat. |
+| [Procurement](/agents/procurement) | Discover agents and compare their track records. |
+| [Assistants](/assistants/overview) | Merchant finance tools and a personal assistant with explicit payment confirmation and account-scoped summaries. |
 
 ## Network
 
